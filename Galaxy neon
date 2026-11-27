@@ -1,4 +1,3 @@
-# -Neon-Galaxy
 <!DOCTYPE html>
 
 <html lang="en">
@@ -9,7 +8,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Neon Galaxy ✦</title>
+<title>NEON GALAXY</title>
 
 <style>
 
@@ -31,7 +30,7 @@ html, body {
 
     overflow: hidden;
 
-    background: #03030b;
+    background: #02020a;
 
 }
 
@@ -45,159 +44,201 @@ canvas {
 
 }
 
+.label {
+
+    position: fixed;
+
+    bottom: 28px;
+
+    width: 100%;
+
+    text-align: center;
+
+    color: rgba(190,180,255,.55);
+
+    font: 10px monospace;
+
+    letter-spacing: 7px;
+
+    pointer-events: none;
+
+}
+
 </style>
 
 </head>
 
 <body>
 
-<canvas id="galaxy"></canvas>
+<canvas id="space"></canvas>
+
+<div class="label">N E O N &nbsp; G A L A X Y</div>
 
 <script>
 
-const canvas = document.getElementById("galaxy");
+const canvas = document.getElementById("space");
 
 const ctx = canvas.getContext("2d");
 
-const TILT = 0.45;
-
-let W, H, SCALE;
+let width, height, cx, cy, scale;
 
 let particles = [];
 
-let stars = [];
+let backgroundStars = [];
 
-let rotation = 0;
+let time = 0;
+
+const ARMS = 4;
+
+const TOTAL = 12000;
 
 function resize() {
 
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    W = window.innerWidth;
+    width = window.innerWidth;
 
-    H = window.innerHeight;
+    height = window.innerHeight;
 
-    canvas.width = W * dpr;
+    canvas.width = width * dpr;
 
-    canvas.height = H * dpr;
+    canvas.height = height * dpr;
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    SCALE = Math.min(W / 780, H / 480);
+    cx = width / 2;
 
-    createGalaxy();
+    cy = height / 2;
 
-}
+    scale = Math.min(width, height) / 750;
 
-function gaussian(mean, deviation) {
-
-    let u = 0, v = 0;
-
-    while (!u) u = Math.random();
-
-    while (!v) v = Math.random();
-
-    return mean + deviation *
-
-        Math.sqrt(-2 * Math.log(u)) *
-
-        Math.cos(2 * Math.PI * v);
+    generateGalaxy();
 
 }
 
-function glow(h, v = 1) {
+function randomGaussian() {
 
-    h = ((h % 1) + 1) % 1;
+    let u = Math.random();
 
-    const i = Math.floor(h * 6);
+    let v = Math.random();
 
-    const f = h * 6 - i;
+    return Math.sqrt(-2 * Math.log(u)) *
 
-    const p = v * 0.3;
-
-    const q = v * (1 - 0.7 * f);
-
-    const t = v * (1 - 0.7 * (1 - f));
-
-    let r, g, b;
-
-    switch (i % 6) {
-
-        case 0: r=v; g=t; b=p; break;
-
-        case 1: r=q; g=v; b=p; break;
-
-        case 2: r=p; g=v; b=t; break;
-
-        case 3: r=p; g=q; b=v; break;
-
-        case 4: r=t; g=p; b=v; break;
-
-        case 5: r=v; g=p; b=q; break;
-
-    }
-
-    return `rgb(${r*255},${g*255},${b*255})`;
+           Math.cos(2 * Math.PI * v);
 
 }
 
-function place(x, y) {
-
-    y *= 0.55;
-
-    const c = Math.cos(TILT);
-
-    const s = Math.sin(TILT);
-
-    return {
-
-        x: x * c - y * s,
-
-        y: x * s + y * c
-
-    };
-
-}
-
-function addParticle(x, y, size, color, alpha=1) {
-
-    const p = place(x, y);
-
-    particles.push({
-
-        x: p.x,
-
-        y: p.y,
-
-        size,
-
-        color,
-
-        alpha
-
-    });
-
-}
-
-function createGalaxy() {
+function generateGalaxy() {
 
     particles = [];
 
-    stars = [];
+    backgroundStars = [];
 
-    // Stars
+    // Background stars
 
-    for (let i = 0; i < 140; i++) {
+    for (let i = 0; i < 350; i++) {
 
-        const x = Math.floor(Math.random() * 771) - 385;
+        backgroundStars.push({
 
-        const y = Math.floor(Math.random() * 471) - 235;
+            x: Math.random() * width,
 
-        stars.push({
+            y: Math.random() * height,
+
+            r: Math.random() * 1.5,
+
+            phase: Math.random() * 6.28
+
+        });
+
+    }
+
+    // Main spiral galaxy
+
+    for (let i = 0; i < TOTAL; i++) {
+
+        let arm = Math.floor(Math.random() * ARMS);
+
+        let distance = Math.pow(Math.random(), 0.72) * 320;
+
+        let angle =
+
+            arm * Math.PI * 2 / ARMS +
+
+            distance * 0.014 +
+
+            randomGaussian() * 0.12;
+
+        let spread = 3 + distance * 0.055;
+
+        let x =
+
+            Math.cos(angle) * distance +
+
+            randomGaussian() * spread;
+
+        let y =
+
+            Math.sin(angle) * distance +
+
+            randomGaussian() * spread;
+
+        let color;
+
+        if (distance < 45) {
+
+            color = Math.random() < 0.5 ? 290 : 330;
+
+        } else if (distance < 130) {
+
+            color = 260 + Math.random() * 90;
+
+        } else {
+
+            color = 175 + Math.random() * 120;
+
+        }
+
+        particles.push({
 
             x, y,
 
-            size: Math.floor(Math.random() * 3) + 1
+            size: Math.random() * 1.8 + 0.3,
+
+            hue: color,
+
+            alpha: 0.3 + Math.random() * 0.7,
+
+            speed: 0.00004 + Math.random() * 0.00008,
+
+            distance
+
+        });
+
+    }
+
+    // Dense luminous center
+
+    for (let i = 0; i < 1600; i++) {
+
+        let angle = Math.random() * Math.PI * 2;
+
+        let distance = Math.pow(Math.random(), 2) * 65;
+
+        particles.push({
+
+            x: Math.cos(angle) * distance,
+
+            y: Math.sin(angle) * distance,
+
+            size: Math.random() * 2.8 + 0.5,
+
+            hue: 270 + Math.random() * 90,
+
+            alpha: 0.7 + Math.random() * 0.3,
+
+            speed: 0.0001,
+
+            distance
 
         });
 
@@ -205,135 +246,53 @@ function createGalaxy() {
 
     // Cosmic dust
 
-    for (let i = 0; i < 700; i++) {
+    for (let i = 0; i < 3500; i++) {
 
-        const r = gaussian(0, 120);
+        let angle = Math.random() * Math.PI * 2;
 
-        const a = Math.random() * Math.PI * 2;
+        let distance = Math.random() * 320;
 
-        addParticle(
+        particles.push({
 
-            r * Math.cos(a),
+            x: Math.cos(angle) * distance,
 
-            r * Math.sin(a),
+            y: Math.sin(angle) * distance,
 
-            Math.floor(Math.random() * 3) + 2,
+            size: Math.random() * 1.1,
 
-            glow(0.7, 0.3)
+            hue: 190 + Math.random() * 130,
 
-        );
+            alpha: Math.random() * 0.25,
 
-    }
+            speed: 0.00002,
 
-    // Spiral arms
+            distance
 
-    for (let i = 0; i < 900; i++) {
-
-        for (let k = 0; k < 4; k++) {
-
-            const d = i / 900;
-
-            const a = k * Math.PI / 2 + d * 5.5;
-
-            const r = 10 + d * 290;
-
-            const s = 4 + d * 26;
-
-            const x = r * Math.cos(a) + gaussian(0, s);
-
-            const y = r * Math.sin(a) + gaussian(0, s);
-
-            const hue = 0.13 - d * 0.55;
-
-            const v = 0.6 + Math.random() * 0.4;
-
-            const size = Math.floor(Math.random() * 3) + 2;
-
-            addParticle(x, y, size, glow(hue, v));
-
-        }
-
-    }
-
-    // Bright galaxy core
-
-    for (let i = 0; i < 260; i++) {
-
-        const r = gaussian(0, 26);
-
-        const a = Math.random() * Math.PI * 2;
-
-        addParticle(
-
-            r * Math.cos(a),
-
-            r * Math.sin(a),
-
-            Math.floor(Math.random() * 4) + 2,
-
-            glow(0.12)
-
-        );
-
-    }
-
-    // Sparkles
-
-    for (let i = 0; i < 40; i++) {
-
-        const r = gaussian(0, 150);
-
-        const a = Math.random() * Math.PI * 2;
-
-        addParticle(
-
-            r * Math.cos(a),
-
-            r * Math.sin(a),
-
-            Math.floor(Math.random() * 4) + 5,
-
-            "#ffffff"
-
-        );
+        });
 
     }
 
 }
 
-function draw() {
+function drawBackground() {
 
-    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = "#02020a";
 
-    const cx = W / 2;
+    ctx.fillRect(0, 0, width, height);
 
-    const cy = H / 2;
+    for (const star of backgroundStars) {
 
-    // Background stars
+        let brightness =
 
-    ctx.fillStyle = "white";
+            0.3 + Math.sin(time * 0.02 + star.phase) * 0.3;
 
-    for (const star of stars) {
+        ctx.globalAlpha = brightness;
 
-        const p = place(star.x, star.y);
-
-        ctx.globalAlpha = 0.4 + Math.random() * 0.6;
+        ctx.fillStyle = "#ffffff";
 
         ctx.beginPath();
 
-        ctx.arc(
-
-            cx + p.x * SCALE,
-
-            cy + p.y * SCALE,
-
-            star.size * SCALE,
-
-            0,
-
-            Math.PI * 2
-
-        );
+        ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
 
         ctx.fill();
 
@@ -341,29 +300,79 @@ function draw() {
 
     ctx.globalAlpha = 1;
 
-    // Galaxy particles
+}
+
+function drawCore() {
+
+    let radius = 48 * scale;
+
+    let gradient = ctx.createRadialGradient(
+
+        cx, cy, 0,
+
+        cx, cy, radius * 3
+
+    );
+
+    gradient.addColorStop(0, "#ffffff");
+
+    gradient.addColorStop(0.08, "#ffeaff");
+
+    gradient.addColorStop(0.2, "#efb6ff");
+
+    gradient.addColorStop(0.4, "rgba(160,80,255,.6)");
+
+    gradient.addColorStop(0.7, "rgba(70,60,255,.15)");
+
+    gradient.addColorStop(1, "transparent");
+
+    ctx.globalCompositeOperation = "lighter";
+
+    ctx.fillStyle = gradient;
+
+    ctx.beginPath();
+
+    ctx.arc(cx, cy, radius * 3, 0, Math.PI * 2);
+
+    ctx.fill();
+
+    ctx.globalCompositeOperation = "source-over";
+
+}
+
+function drawGalaxy() {
 
     ctx.globalCompositeOperation = "lighter";
 
     for (const p of particles) {
 
-        const angle = rotation;
+        const a = time * p.speed;
 
-        const x = p.x * Math.cos(angle) - p.y * Math.sin(angle);
+        const cos = Math.cos(a);
 
-        const y = p.x * Math.sin(angle) + p.y * Math.cos(angle);
+        const sin = Math.sin(a);
 
-        const px = cx + x * SCALE;
+        let x = p.x * cos - p.y * sin;
 
-        const py = cy + y * SCALE;
+        let y = p.x * sin + p.y * cos;
+
+        // Flatten galaxy slightly
+
+        y *= 0.62;
+
+        let px = cx + x * scale;
+
+        let py = cy + y * scale;
+
+        let color = `hsla(${p.hue},100%,70%,${p.alpha})`;
+
+        ctx.fillStyle = color;
 
         ctx.globalAlpha = p.alpha;
 
-        ctx.fillStyle = p.color;
+        ctx.shadowColor = color;
 
-        ctx.shadowBlur = p.size * SCALE * 4;
-
-        ctx.shadowColor = p.color;
+        ctx.shadowBlur = p.size * scale * 7;
 
         ctx.beginPath();
 
@@ -373,7 +382,7 @@ function draw() {
 
             py,
 
-            Math.max(0.5, p.size * SCALE),
+            Math.max(0.35, p.size * scale),
 
             0,
 
@@ -385,43 +394,25 @@ function draw() {
 
     }
 
-    // Glowing center
+    ctx.shadowBlur = 0;
 
     ctx.globalAlpha = 1;
 
-    ctx.shadowBlur = 0;
-
-    const radius = 26 * SCALE;
-
-    const gradient = ctx.createRadialGradient(
-
-        cx, cy, 0,
-
-        cx, cy, radius * 2.5
-
-    );
-
-    gradient.addColorStop(0, "#fff3c4");
-
-    gradient.addColorStop(0.15, "rgba(255,230,190,0.8)");
-
-    gradient.addColorStop(0.4, "rgba(255,150,100,0.25)");
-
-    gradient.addColorStop(1, "rgba(255,100,100,0)");
-
-    ctx.fillStyle = gradient;
-
-    ctx.beginPath();
-
-    ctx.arc(cx, cy, radius * 2.5, 0, Math.PI * 2);
-
-    ctx.fill();
-
     ctx.globalCompositeOperation = "source-over";
 
-    rotation += 0.00015;
+}
 
-    requestAnimationFrame(draw);
+function animate() {
+
+    drawBackground();
+
+    drawGalaxy();
+
+    drawCore();
+
+    time += 1;
+
+    requestAnimationFrame(animate);
 
 }
 
@@ -429,7 +420,7 @@ window.addEventListener("resize", resize);
 
 resize();
 
-draw();
+animate();
 
 </script>
 
